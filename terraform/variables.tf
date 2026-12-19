@@ -1,54 +1,43 @@
 variable "location" {
-  type    = string
-  default = "uksouth"
-}
-
-variable "env" {
-  type    = string
-  default = "prd"
+  description = "Região (policy MFS permite apenas eastus2 e brazilsouth)"
+  type        = string
 }
 
 variable "loc_short" {
-  type    = string
-  default = "uks"
+  description = "Sufixo curto da região nos nomes (ex: eus2)"
+  type        = string
+}
+
+variable "env" {
+  type = string
 }
 
 variable "app" {
-  type    = string
-  default = "movies"
+  type = string
 }
 
 variable "vnet_cidr" {
-  type    = string
-  default = "10.10.0.0/16"
+  type = string
 }
 
 variable "subnet_cidr" {
-  type    = string
-  default = "10.10.1.0/24"
+  type = string
 }
 
 variable "vm_size" {
-  type    = string
-  default = "Standard_D2s_v5"
+  type = string
 }
 
 variable "vm_zones" {
   description = "Uma VM por zona"
   type        = list(string)
-  default     = ["1", "2"]
 }
 
 variable "admin_username" {
-  type    = string
-  default = "azureadmin"
+  type = string
 }
 
 variable "tags" {
-  type = map(string)
-  default = {
-    lab     = "lab001"
-    course  = "pos-azure-avancado"
-    managed = "terraform"
-  }
+  description = "Inclui as tags obrigatórias da policy: Owner, Environment, CostCenter"
+  type        = map(string)
 }

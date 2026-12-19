@@ -3,19 +3,20 @@
 # roles, e grava as variáveis no repositório GitHub. Sem secrets.
 param(
   [Parameter(Mandatory)][string]$Repo,            # ex: edymonte/lab001-azure
-  [string]$Location = "uksouth",
+  [string]$Location = "eastus2",
   [string]$StateRg  = "rg-tfstate-001",
   [string]$StateSa  = "sttfstatelab001$((Get-Random -Maximum 9999).ToString('0000'))",
   [string]$AppName  = "sp-gh-lab001"
 )
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true   # aborta se az/gh retornar erro
+$Tags   = @("Owner=edymonte","Environment=prd","CostCenter=lab")
 $sub    = az account show --query id -o tsv
 $tenant = az account show --query tenantId -o tsv
 
-az group create -n $StateRg -l $Location -o none
+az group create -n $StateRg -l $Location --tags $Tags -o none
 az storage account create -n $StateSa -g $StateRg -l $Location --sku Standard_LRS `
-  --min-tls-version TLS1_2 --allow-blob-public-access false --allow-shared-key-access false -o none
+  --min-tls-version TLS1_2 --allow-blob-public-access false --allow-shared-key-access false --tags $Tags -o none
 az storage container create -n tfstate --account-name $StateSa --auth-mode login -o none
 
 $clientId = az ad app create --display-name $AppName --query appId -o tsv
