@@ -1,5 +1,5 @@
 output "lb_public_ip" {
-  value = azurerm_public_ip.lb.ip_address
+  value = module.lb.public_ip
 }
 
 output "admin_password" {

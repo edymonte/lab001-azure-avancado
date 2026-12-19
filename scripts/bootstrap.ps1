@@ -9,6 +9,7 @@ param(
   [string]$AppName  = "sp-gh-lab001"
 )
 $ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $true   # aborta se az/gh retornar erro
 $sub    = az account show --query id -o tsv
 $tenant = az account show --query tenantId -o tsv
 
@@ -47,4 +48,5 @@ gh variable set AZURE_SUBSCRIPTION_ID -b $sub      -R $Repo
 gh variable set TFSTATE_RG            -b $StateRg  -R $Repo
 gh variable set TFSTATE_SA            -b $StateSa  -R $Repo
 
+if (-not $clientId) { throw "client id vazio" }
 Write-Host "OK. Crie o environment 'prd' (com required reviewers) em Settings > Environments."
