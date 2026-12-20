@@ -35,12 +35,19 @@ jobs:
     with: { env: prd, apply: false }
     secrets: inherit
 
-  # main: deploy automático só em hml. prd = release manual (workflow_dispatch, env=prd)
+  # main: hml automático -> prd só após hml OK + aprovação do environment prd
   deploy-hml:
     if: github.event_name == 'push'
     uses: ./.github/workflows/tf-env.yml
     with: { env: hml, apply: true }
     secrets: inherit
+
+  deploy-prd:
+    if: github.event_name == 'push'
+    needs: deploy-hml
+    uses: ./.github/workflows/tf-env.yml
+    with: { env: prd, apply: true }
+    secrets: inherit # environment prd exige aprovação do reviewer
 
   # manual (inclui destroy de um ambiente)
   manual:
