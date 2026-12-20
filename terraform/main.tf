@@ -51,6 +51,7 @@ module "vm" {
   size                = var.vm_size
   admin_username      = var.admin_username
   admin_password      = random_password.vm.result
+  attach_to_lb        = true
   lb_backend_pool_id  = module.lb.backend_pool_id
   tags                = var.tags
 

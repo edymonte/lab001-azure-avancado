@@ -12,7 +12,7 @@ resource "azurerm_network_interface" "this" {
 }
 
 resource "azurerm_network_interface_backend_address_pool_association" "this" {
-  count                   = var.lb_backend_pool_id == null ? 0 : 1
+  count                   = var.attach_to_lb ? 1 : 0
   network_interface_id    = azurerm_network_interface.this.id
   ip_configuration_name   = "ipconfig1"
   backend_address_pool_id = var.lb_backend_pool_id

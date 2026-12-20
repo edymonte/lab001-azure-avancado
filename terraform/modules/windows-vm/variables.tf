@@ -14,8 +14,14 @@ variable "admin_password" {
   sensitive = true
 }
 
+variable "attach_to_lb" {
+  description = "Associa a NIC ao backend pool (valor conhecido no plan; o ID do pool pode ser unknown)"
+  type        = bool
+  default     = false
+}
+
 variable "lb_backend_pool_id" {
-  description = "Se informado, associa a NIC ao backend pool"
+  description = "ID do backend pool (usado quando attach_to_lb = true)"
   type        = string
   default     = null
 }
