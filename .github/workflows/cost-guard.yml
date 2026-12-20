@@ -51,21 +51,27 @@ jobs:
           # Grupos ignorados (separados por virgula, sem espacos). Ajuste na variavel
           # COSTGUARD_IGNORE_RGS do repositorio, sem precisar editar este arquivo.
           IGNORE_RGS: ${{ vars.COSTGUARD_IGNORE_RGS || 'rg-tfstate-001,networkwatcherrg' }}
+          # Recursos conhecidos e aceitos (por nome, separados por virgula). Ajuste na variavel
+          # COSTGUARD_IGNORE_RESOURCES do repositorio. Qualquer recurso pago NOVO volta a falhar o guard.
+          IGNORE_RESOURCES: ${{ vars.COSTGUARD_IGNORE_RESOURCES || 'log-mfs-lab,edymonte.com.br,privatelink.database.windows.net,privatelink.vaultcore.azure.net' }}
         run: |
           set -euo pipefail
           az resource list -o json > all.json
-          jq --arg ignore "$(echo "$IGNORE_RGS" | tr '[:upper:]' '[:lower:]')" '
+          jq --arg ignore "$(echo "$IGNORE_RGS" | tr '[:upper:]' '[:lower:]')" \
+             --arg ignoreRes "$(echo "$IGNORE_RESOURCES" | tr '[:upper:]' '[:lower:]')" '
             ($ignore | split(",")) as $skip
+            | ($ignoreRes | split(",")) as $skipRes
             | [ .[]
                 | select((.resourceGroup | ascii_downcase) as $rg | ($skip | index($rg)) | not)
+                | select((.name | ascii_downcase) as $n | ($skipRes | index($n)) | not)
                 | select(.type | ascii_downcase | test(
-                    "^microsoft\\.(compute/(virtualmachines|disks|virtualmachinescalesets|snapshots)|network/(publicipaddresses|loadbalancers|natgateways|applicationgateways|azurefirewalls|bastionhosts|virtualnetworkgateways)|containerservice/managedclusters|dbforpostgresql/.*|dbformysql/.*|sql/.*|app/(containerapps|managedenvironments)|containerregistry/registries|operationalinsights/workspaces|cognitiveservices/accounts|web/serverfarms|cache/.*|documentdb/.*)$"))
+                    "^microsoft\\.(compute/(virtualmachines|disks|virtualmachinescalesets|snapshots)|network/(publicipaddresses|loadbalancers|natgateways|applicationgateways|azurefirewalls|bastionhosts|virtualnetworkgateways|privatednszones|dnszones)|containerservice/managedclusters|dbforpostgresql/.*|dbformysql/.*|sql/.*|app/(containerapps|managedenvironments)|containerregistry/registries|operationalinsights/workspaces|cognitiveservices/accounts|web/serverfarms|cache/.*|documentdb/.*)$"))
                 | {resourceGroup, type, name}
               ]' all.json > billable.json
           COUNT=$(jq length billable.json)
           {
             echo "## cost-guard"
-            echo "Recursos que geram custo: **$COUNT** (grupos ignorados: $IGNORE_RGS)"
+            echo "Recursos que geram custo: **$COUNT** (RGs ignorados: $IGNORE_RGS; recursos ignorados: $IGNORE_RESOURCES)"
             if [ "$COUNT" -gt 0 ]; then
               echo
               echo '| Resource group | Tipo | Nome |'
