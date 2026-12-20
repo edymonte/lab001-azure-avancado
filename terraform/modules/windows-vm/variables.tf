@@ -1,5 +1,5 @@
-# Variáveis do módulo windows-vm.
-# sensitive = true em admin_password evita exibir a senha no plan/apply.
+# Variables of the windows-vm module.
+# sensitive = true on admin_password avoids showing the password in plan/apply.
 variable "resource_group_name" { type = string }
 variable "location" { type = string }
 variable "vm_name" { type = string }
@@ -17,13 +17,13 @@ variable "admin_password" {
 }
 
 variable "attach_to_lb" {
-  description = "Associa a NIC ao backend pool (valor conhecido no plan; o ID do pool pode ser unknown)"
+  description = "Attaches the NIC to the backend pool (known at plan time; the pool ID may be unknown)"
   type        = bool
   default     = false
 }
 
 variable "lb_backend_pool_id" {
-  description = "ID do backend pool (usado quando attach_to_lb = true)"
+  description = "Backend pool ID (used when attach_to_lb = true)"
   type        = string
   default     = null
 }

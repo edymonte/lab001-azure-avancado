@@ -1,7 +1,7 @@
-# Módulo load-balancer. Fluxo do tráfego:
-#   Internet -> IP público -> frontend (fe-public) -> regra (rule) -> backend pool (VMs)
-#   O probe (health check) tira do rodízio a VM que não responder na porta.
-# IP público Standard: sempre estático e zone-redundant (zones 1,2,3).
+# load-balancer module. Traffic flow:
+#   Internet -> public IP -> frontend (fe-public) -> rule -> backend pool (VMs)
+#   The probe (health check) takes a VM out of rotation when it does not answer on the port.
+# Standard public IP: always static and zone-redundant (zones 1,2,3).
 resource "azurerm_public_ip" "this" {
   name                = var.pip_name
   resource_group_name = var.resource_group_name
@@ -25,14 +25,14 @@ resource "azurerm_lb" "this" {
   }
 }
 
-# Backend pool: grupo de destino. As NICs das VMs se associam a ele (módulo windows-vm).
+# Backend pool: the target group. The VM NICs attach to it (windows-vm module).
 resource "azurerm_lb_backend_address_pool" "this" {
   name            = "be-vms"
   loadbalancer_id = azurerm_lb.this.id
 }
 
-# Probe TCP: o LB tenta abrir conexão na porta; sem resposta, a VM sai do balanceamento
-# (é isso que valida o failover quando uma VM é desligada).
+# TCP probe: the LB tries to open a connection on the port; with no answer the VM leaves the rotation
+# (this is what makes failover work when a VM is shut down).
 resource "azurerm_lb_probe" "this" {
   name            = "probe-tcp-${var.port}"
   loadbalancer_id = azurerm_lb.this.id
@@ -40,8 +40,8 @@ resource "azurerm_lb_probe" "this" {
   port            = var.port
 }
 
-# Regra: o que chega no frontend na porta X é distribuído ao backend pool na porta X.
-# disable_outbound_snat = true: a saída para a internet é tratada pela outbound rule abaixo.
+# Rule: what arrives at the frontend on port X is distributed to the backend pool on port X.
+# disable_outbound_snat = true: internet egress is handled by the outbound rule below.
 resource "azurerm_lb_rule" "this" {
   name                           = "rule-tcp-${var.port}"
   loadbalancer_id                = azurerm_lb.this.id
@@ -54,7 +54,7 @@ resource "azurerm_lb_rule" "this" {
   disable_outbound_snat          = true
 }
 
-# Standard LB não dá saída implícita; regra explícita para o backend.
+# A Standard LB gives no implicit egress; this explicit rule provides it for the backend.
 resource "azurerm_lb_outbound_rule" "this" {
   name                    = "outbound"
   loadbalancer_id         = azurerm_lb.this.id

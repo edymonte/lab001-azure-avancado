@@ -1,6 +1,6 @@
-# Módulo network: rede privada + firewall.
-# VNet = rede virtual (espaço de endereços); Subnet = fatia da VNet onde as NICs ficam;
-# NSG = lista de regras permitir/negar tráfego, aplicada na subnet (associação no fim).
+# network module: private network + firewall.
+# VNet = virtual network (address space); Subnet = slice of the VNet where the NICs live;
+# NSG = list of allow/deny traffic rules, applied to the subnet (association at the end).
 resource "azurerm_virtual_network" "this" {
   name                = var.vnet_name
   resource_group_name = var.resource_group_name
@@ -23,9 +23,9 @@ resource "azurerm_network_security_group" "this" {
   tags                = var.tags
 }
 
-# Uma regra de entrada por porta. `for_each` precisa de set/map de strings, então a lista
-# de números vira set de strings (toset + tostring). each.key = a porta.
-# priority: menor número = avaliada primeiro (100, 101, ...). index() dá a posição da porta na lista.
+# One inbound rule per port. `for_each` needs a set/map of strings, so the list of numbers
+# becomes a set of strings (toset + tostring). each.key = the port.
+# priority: lower number = evaluated first (100, 101, ...). index() gives the port position in the list.
 resource "azurerm_network_security_rule" "inbound" {
   for_each                    = toset([for p in var.inbound_ports : tostring(p)])
   name                        = "allow-tcp-${each.key}-internet"
@@ -41,7 +41,7 @@ resource "azurerm_network_security_rule" "inbound" {
   network_security_group_name = azurerm_network_security_group.this.name
 }
 
-# Liga o NSG à subnet: sem essa associação as regras não valem para nada.
+# Attaches the NSG to the subnet: without this association the rules do nothing.
 resource "azurerm_subnet_network_security_group_association" "this" {
   subnet_id                 = azurerm_subnet.this.id
   network_security_group_id = azurerm_network_security_group.this.id

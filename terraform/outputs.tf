@@ -1,11 +1,11 @@
-# outputs.tf - valores exibidos ao final do apply (e consultáveis com `terraform output`).
+# outputs.tf - values shown at the end of apply (and readable with `terraform output`).
 
-# IP público do LB: é o endereço para testar no navegador (http://<ip>).
+# Public IP of the LB: the address to test in the browser (http://<ip>).
 output "lb_public_ip" {
   value = module.lb.public_ip
 }
 
-# sensitive = true: o Terraform oculta o valor no console. Ver com `terraform output admin_password`.
+# sensitive = true: Terraform hides the value in the console. Read it with `terraform output admin_password`.
 output "admin_password" {
   value     = random_password.vm.result
   sensitive = true

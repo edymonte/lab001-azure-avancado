@@ -1,5 +1,5 @@
-# Módulo windows-vm: uma VM Windows + NIC (+ IIS opcional). Chamado com for_each na raiz.
-# NIC = placa de rede virtual; é ela (não a VM) que entra no backend pool do LB.
+# windows-vm module: one Windows VM + NIC (+ optional IIS). Called with for_each from the root.
+# NIC = virtual network card; it is the NIC (not the VM) that joins the LB backend pool.
 resource "azurerm_network_interface" "this" {
   name                = var.nic_name
   resource_group_name = var.resource_group_name
@@ -13,9 +13,9 @@ resource "azurerm_network_interface" "this" {
   }
 }
 
-# `count` como "if": 1 = cria, 0 = não cria. Aqui a associação com o LB só existe se attach_to_lb = true.
-# Usa uma variável bool (conhecida no plan) em vez de testar o ID do pool, que ainda é "unknown"
-# antes do apply - count não aceita valor desconhecido (foi o erro corrigido no commit 0809bfb).
+# `count` as an "if": 1 = create, 0 = do not create. Here the LB association only exists if attach_to_lb = true.
+# It uses a bool variable (known at plan time) instead of testing the pool ID, which is still "unknown"
+# before apply - count does not accept an unknown value (this was the error fixed in commit 0809bfb).
 resource "azurerm_network_interface_backend_address_pool_association" "this" {
   count                   = var.attach_to_lb ? 1 : 0
   network_interface_id    = azurerm_network_interface.this.id
@@ -23,8 +23,8 @@ resource "azurerm_network_interface_backend_address_pool_association" "this" {
   backend_address_pool_id = var.lb_backend_pool_id
 }
 
-# `zone` fixa a VM numa zona de disponibilidade (datacenter físico separado) -> alta disponibilidade.
-# Disco Premium_LRS (SSD). A imagem "latest" do Windows Server 2022 é buscada na criação.
+# `zone` pins the VM to an availability zone (separate physical datacenter) -> high availability.
+# Premium_LRS disk (SSD). The "latest" Windows Server 2022 image is resolved at creation time.
 resource "azurerm_windows_virtual_machine" "this" {
   name                  = var.vm_name
   computer_name         = var.computer_name
@@ -50,7 +50,7 @@ resource "azurerm_windows_virtual_machine" "this" {
   }
 }
 
-# IIS com página que mostra o hostname -> valida o balanceamento entre zonas
+# IIS with a page that shows the hostname -> validates the balancing across zones
 resource "azurerm_virtual_machine_extension" "iis" {
   count                      = var.install_iis ? 1 : 0
   name                       = "iis"

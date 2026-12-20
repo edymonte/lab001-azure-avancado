@@ -1,5 +1,5 @@
-# versions.tf - versões do Terraform/providers e configuração do backend (state remoto).
-# `~> 4.0` = qualquer 4.x (>= 4.0 e < 5.0). O .terraform.lock.hcl trava a versão exata.
+# versions.tf - Terraform/provider versions and backend configuration (remote state).
+# `~> 4.0` = any 4.x (>= 4.0 and < 5.0). The .terraform.lock.hcl file pins the exact version.
 terraform {
   required_version = ">= 1.9"
 
@@ -14,10 +14,10 @@ terraform {
     }
   }
 
-  # BACKEND: onde fica o state (tfstate), que é o "mapa" entre o código e o que existe no Azure.
-  # State remoto no Storage Account permite pipeline + equipe sem perder o estado, e o container
-  # usa lock (lease do blob) para evitar dois applies simultâneos.
-  # use_oidc = login sem segredo (OIDC do GitHub Actions); use_azuread_auth = acessa o blob via Entra ID.
+  # BACKEND: where the state (tfstate) lives. The state is the "map" between the code and what exists in Azure.
+  # Remote state in a Storage Account lets the pipeline and the team share it without losing it, and the
+  # container uses a lock (blob lease) to prevent two simultaneous applies.
+  # use_oidc = secret-less login (GitHub Actions OIDC); use_azuread_auth = access the blob through Entra ID.
   # Partial config: resource_group/storage/container/key via -backend-config (key = lab001-<env>.tfstate)
   backend "azurerm" {
     use_oidc         = true
@@ -25,7 +25,7 @@ terraform {
   }
 }
 
-# Provider azurerm: plugin que fala com a API do Azure. `features {}` é obrigatório (pode ser vazio).
+# azurerm provider: the plugin that talks to the Azure API. `features {}` is mandatory (it can be empty).
 provider "azurerm" {
   features {}
   use_oidc = true
