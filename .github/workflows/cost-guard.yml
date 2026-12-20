@@ -21,6 +21,31 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Custo por recurso (ultimos 3 dias)
+        continue-on-error: true # relatorio informativo; nao pode mascarar o resultado do guard
+        env:
+          SUB: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          set -euo pipefail
+          FROM=$(date -u -d '3 days ago' +%F)
+          TO=$(date -u +%F)
+          BODY=$(jq -n --arg f "${FROM}T00:00:00Z" --arg t "${TO}T23:59:59Z" '{
+            type: "ActualCost", timeframe: "Custom",
+            timePeriod: {from: $f, to: $t},
+            dataset: {granularity: "None",
+              aggregation: {totalCost: {name: "Cost", function: "Sum"}},
+              grouping: [{type: "Dimension", name: "ResourceId"}]}}')
+          az rest --method post \
+            --url "https://management.azure.com/subscriptions/${SUB}/providers/Microsoft.CostManagement/query?api-version=2023-11-01" \
+            --body "$BODY" -o json > cost.json
+          {
+            echo "## Custo por recurso ($FROM a $TO)"
+            echo
+            echo '| Custo | Recurso |'
+            echo '|---:|---|'
+            jq -r '.properties.rows | sort_by(-.[0]) | .[:10][] | "| \(.[0] * 100 | round / 100) \(.[2]) | \(.[1] | split("/") | .[-1]) (\(.[1] | split("/") | .[4])) |"' cost.json
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Listar recursos que geram custo
         env:
           # Grupos ignorados (separados por virgula, sem espacos). Ajuste na variavel
