@@ -37,6 +37,10 @@ resource "azurerm_windows_virtual_machine" "this" {
   network_interface_ids = [azurerm_network_interface.this.id]
   tags                  = var.tags
 
+  # The Azure Edition image supports hotpatching, and the provider then requires patch_mode
+  # "AutomaticByPlatform" (Azure orchestrates patching instead of Windows Update inside the VM).
+  patch_mode = "AutomaticByPlatform"
+
   os_disk {
     caching              = "ReadWrite"
     storage_account_type = "Premium_LRS"
