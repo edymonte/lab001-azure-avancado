@@ -53,8 +53,9 @@ resource "azurerm_windows_virtual_machine" "this" {
 # Per-VM bootstrap (CustomScriptExtension runs a PowerShell command on the VM after creation):
 #   1) IIS (Web-Server) + management tools (IIS Manager console)
 #   2) IIS URL Rewrite module (MSI downloaded from Microsoft; internet access comes from the LB outbound rule)
-#   3) a page that shows the hostname -> validates the balancing across zones
-# TODO: step 3 of the course (deploy the application) is still pending.
+#   3) the course application ("Rapha Movies"): download the zip, expand it and copy it to the IIS root
+#      (if the zip has a single top-level folder, that folder's content is what gets copied)
+#   4) /hostname.htm shows the VM name -> validates the balancing across zones without touching the app
 resource "azurerm_virtual_machine_extension" "iis" {
   count                      = var.install_iis ? 1 : 0
   name                       = "iis"
@@ -65,6 +66,6 @@ resource "azurerm_virtual_machine_extension" "iis" {
   auto_upgrade_minor_version = true
 
   settings = jsonencode({
-    commandToExecute = "powershell -ExecutionPolicy Unrestricted -Command \"$ErrorActionPreference='Stop'; Install-WindowsFeature -Name Web-Server -IncludeManagementTools; $m='C:\\Windows\\Temp\\rewrite.msi'; Invoke-WebRequest -UseBasicParsing -Uri 'https://download.microsoft.com/download/1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi' -OutFile $m; Start-Process msiexec.exe -ArgumentList '/i',$m,'/qn','/norestart' -Wait; Set-Content C:\\inetpub\\wwwroot\\iisstart.htm ('<h1>' + $env:COMPUTERNAME + '</h1>')\""
+    commandToExecute = "powershell -ExecutionPolicy Unrestricted -Command \"$ErrorActionPreference='Stop'; Install-WindowsFeature -Name Web-Server -IncludeManagementTools; $m='C:\\Windows\\Temp\\rewrite.msi'; Invoke-WebRequest -UseBasicParsing -Uri 'https://download.microsoft.com/download/1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi' -OutFile $m; Start-Process msiexec.exe -ArgumentList '/i',$m,'/qn','/norestart' -Wait; $z='C:\\Windows\\Temp\\app.zip'; $t='C:\\Windows\\Temp\\app'; Invoke-WebRequest -UseBasicParsing -Uri 'https://stoposgraduacaotftec.blob.core.windows.net/arquivos-pos/Rapha Movies.zip' -OutFile $z; Expand-Archive -Path $z -DestinationPath $t -Force; $r=@(Get-ChildItem $t); if($r.Count -eq 1 -and $r[0].PSIsContainer){$src=$r[0].FullName}else{$src=$t}; Copy-Item -Path ($src + '\\*') -Destination 'C:\\inetpub\\wwwroot' -Recurse -Force; Set-Content C:\\inetpub\\wwwroot\\hostname.htm ('<h1>' + $env:COMPUTERNAME + '</h1>')\""
   })
 }
