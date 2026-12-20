@@ -41,6 +41,13 @@ resource "azurerm_windows_virtual_machine" "this" {
   # "AutomaticByPlatform" (Azure orchestrates patching instead of Windows Update inside the VM).
   patch_mode = "AutomaticByPlatform"
 
+  # System-assigned Managed Identity: Azure creates an identity tied to the VM lifecycle (deleted with the VM).
+  # It lets the VM authenticate to Azure services (Key Vault, Storage...) with no password/secret in code.
+  # Nothing uses it yet in this lab; it is enabled as a security best practice (Sonar finding).
+  identity {
+    type = "SystemAssigned"
+  }
+
   os_disk {
     caching              = "ReadWrite"
     storage_account_type = "Premium_LRS"
