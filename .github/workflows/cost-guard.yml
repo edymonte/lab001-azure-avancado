@@ -4,7 +4,7 @@ name: cost-guard
 # que gera custo na assinatura, fora dos grupos de recursos ignorados.
 on:
   schedule:
-    - cron: "0 11 * * *" # 08:00 America/Bahia
+    - cron: "0 15 * * *" # 12:00 America/Bahia
   workflow_dispatch:
 
 permissions:
