@@ -1,11 +1,11 @@
 variable "location" {
-  description = "Região (policy MFS permite apenas eastus2 e brazilsouth)"
+  description = "Região (policy MFS permite apenas eastus2 e brazilsouth). O sufixo curto dos nomes (eus2/brs) é derivado em locals no main.tf."
   type        = string
-}
 
-variable "loc_short" {
-  description = "Sufixo curto da região nos nomes (ex: eus2)"
-  type        = string
+  validation {
+    condition     = contains(["eastus2", "brazilsouth"], var.location)
+    error_message = "location deve ser eastus2 ou brazilsouth (policy MFS)."
+  }
 }
 
 variable "env" {

@@ -1,5 +1,4 @@
 location  = "eastus2"
-loc_short = "eus2"
 env       = "prd"
 app       = "movies"
 

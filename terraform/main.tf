@@ -1,5 +1,11 @@
 locals {
-  sfx = "${var.loc_short}-001"
+  # Sufixo curto derivado da região (nunca digitado à mão): o nome sempre bate com o location.
+  region_short = {
+    eastus2     = "eus2"
+    brazilsouth = "brs"
+  }
+  loc_short = local.region_short[var.location]
+  sfx       = "${local.loc_short}-001"
 }
 
 resource "azurerm_resource_group" "this" {
@@ -43,9 +49,9 @@ module "vm" {
 
   resource_group_name = azurerm_resource_group.this.name
   location            = var.location
-  vm_name             = "vm-${var.app}-${var.env}-${var.loc_short}-${each.key}"
+  vm_name             = "vm-${var.app}-${var.env}-${local.loc_short}-${each.key}"
   computer_name       = "vm${var.app}${var.env}${each.key}"
-  nic_name            = "nic-vm-${var.app}-${var.env}-${var.loc_short}-${each.key}"
+  nic_name            = "nic-vm-${var.app}-${var.env}-${local.loc_short}-${each.key}"
   subnet_id           = module.network.subnet_id
   zone                = each.value
   size                = var.vm_size
