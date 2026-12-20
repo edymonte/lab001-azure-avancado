@@ -6,7 +6,7 @@ on:
       env:
         description: "Ambiente a destruir"
         type: choice
-        options: [hml, prd]
+        options: [prd]
 
 permissions:
   id-token: write

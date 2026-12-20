@@ -23,14 +23,14 @@ defaults:
     working-directory: terraform
 
 jobs:
-  # 1) fmt + validate + plan dos dois ambientes (roda em PR e em push)
+  # 1) fmt + validate + plan do ambiente prd (roda em PR e em push)
   plan:
     name: plan-${{ matrix.env }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        env: [hml, prd]
+        env: [prd]
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -49,33 +49,10 @@ jobs:
           name: tfplan-${{ matrix.env }}
           path: terraform/tfplan
 
-  # 2) apply em hml (automático após o plan; só em push na main)
-  hml:
-    name: apply-hml
-    needs: plan
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    environment: hml
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-      - uses: actions/download-artifact@v4
-        with:
-          name: tfplan-hml
-          path: terraform
-      - name: Init
-        run: |
-          terraform init -input=false \
-            -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}" \
-            -backend-config="storage_account_name=${{ vars.TFSTATE_SA }}" \
-            -backend-config="container_name=tfstate" \
-            -backend-config="key=lab001-hml.tfstate"
-      - run: terraform apply -input=false tfplan
-
-  # 3) apply em prd: só depois de plan + hml OK, e com aprovação do environment prd
+  # 2) apply em prd: só depois do plan OK, e com aprovação do environment prd
   prd:
     name: apply-prd
-    needs: [plan, hml]
+    needs: plan
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: prd

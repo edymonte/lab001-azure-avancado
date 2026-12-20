@@ -30,7 +30,6 @@ $Pfx    = "repo:$o@$oid/$n@$rid"
 $subjects = @{
   "gh-main" = "${Pfx}:ref:refs/heads/main"
   "gh-pr"   = "${Pfx}:pull_request"
-  "gh-env-hml" = "${Pfx}:environment:hml"
   "gh-env-prd" = "${Pfx}:environment:prd"
 }
 foreach ($k in $subjects.Keys) {
