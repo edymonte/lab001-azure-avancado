@@ -2,70 +2,52 @@ name: terraform-lab001
 
 on:
   pull_request:
-    paths: ["terraform/**", ".github/workflows/terraform.yml"]
+    paths: ["terraform/**", ".github/workflows/*.yml"]
   push:
     branches: [main]
-    paths: ["terraform/**", ".github/workflows/terraform.yml"]
+    paths: ["terraform/**", ".github/workflows/*.yml"]
   workflow_dispatch:
     inputs:
+      env:
+        description: "Ambiente"
+        type: choice
+        options: [hml, prd]
+        default: hml
       destroy:
-        description: "Destruir o lab"
+        description: "Destruir o ambiente"
         type: boolean
         default: false
 
 permissions:
-  id-token: write   # OIDC
+  id-token: write
   contents: read
-  pull-requests: write
-
-env:
-  ARM_USE_OIDC: "true"
-  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-  TF_IN_AUTOMATION: "true"
-
-defaults:
-  run:
-    working-directory: terraform
 
 jobs:
-  plan:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-      - name: Init
-        run: |
-          terraform init -input=false \
-            -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}" \
-            -backend-config="storage_account_name=${{ vars.TFSTATE_SA }}" \
-            -backend-config="container_name=tfstate"
-      - run: terraform fmt -check -recursive
-      - run: terraform validate
-      - name: Plan
-        run: terraform plan -input=false -out=tfplan ${{ inputs.destroy && '-destroy' || '' }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tfplan
-          path: terraform/tfplan
+  # PR: apenas plan nos dois ambientes
+  pr-hml:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/tf-env.yml
+    with: { env: hml, apply: false }
+    secrets: inherit
+  pr-prd:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/tf-env.yml
+    with: { env: prd, apply: false }
+    secrets: inherit
 
-  apply:
-    needs: plan
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    environment: prd   # gate de aprovação
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-      - uses: actions/download-artifact@v4
-        with:
-          name: tfplan
-          path: terraform
-      - name: Init
-        run: |
-          terraform init -input=false \
-            -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}" \
-            -backend-config="storage_account_name=${{ vars.TFSTATE_SA }}" \
-            -backend-config="container_name=tfstate"
-      - run: terraform apply -input=false tfplan
+  # main: deploy automático só em hml. prd = release manual (workflow_dispatch, env=prd)
+  deploy-hml:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/tf-env.yml
+    with: { env: hml, apply: true }
+    secrets: inherit
+
+  # manual (inclui destroy de um ambiente)
+  manual:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/tf-env.yml
+    with:
+      env: ${{ inputs.env }}
+      apply: true
+      destroy: ${{ inputs.destroy }}
+    secrets: inherit

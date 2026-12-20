@@ -26,6 +26,7 @@ az ad sp create --id $clientId -o none
 $subjects = @{
   "gh-main" = "repo:${Repo}:ref:refs/heads/main"
   "gh-pr"   = "repo:${Repo}:pull_request"
+  "gh-env-hml" = "repo:${Repo}:environment:hml"
   "gh-env-prd" = "repo:${Repo}:environment:prd"
 }
 foreach ($k in $subjects.Keys) {

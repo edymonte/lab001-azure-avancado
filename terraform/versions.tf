@@ -12,11 +12,10 @@ terraform {
     }
   }
 
-  # Valores do backend vêm de -backend-config (ver workflows / scripts/bootstrap.ps1)
+  # Partial config: resource_group/storage/container/key via -backend-config (key = lab001-<env>.tfstate)
   backend "azurerm" {
     use_oidc         = true
     use_azuread_auth = true
-    key              = "lab001.tfstate"
   }
 }
 

@@ -3,7 +3,7 @@ locals {
 }
 
 resource "azurerm_resource_group" "this" {
-  name     = "rg-app-${var.app}-001"
+  name     = "rg-app-${var.app}-${var.env}-001"
   location = var.location
   tags     = var.tags
 }
@@ -14,7 +14,7 @@ module "network" {
   location            = var.location
   vnet_name           = "vnet-${var.env}-${local.sfx}"
   subnet_name         = "snet-${var.env}-${local.sfx}"
-  nsg_name            = "nsg-${local.sfx}"
+  nsg_name            = "nsg-${var.env}-${local.sfx}"
   vnet_cidr           = var.vnet_cidr
   subnet_cidr         = var.subnet_cidr
   inbound_ports       = [80]
@@ -25,8 +25,8 @@ module "lb" {
   source              = "./modules/load-balancer"
   resource_group_name = azurerm_resource_group.this.name
   location            = var.location
-  lb_name             = "lb-${var.app}-${local.sfx}"
-  pip_name            = "pip-lb-${var.app}-${local.sfx}"
+  lb_name             = "lb-${var.app}-${var.env}-${local.sfx}"
+  pip_name            = "pip-lb-${var.app}-${var.env}-${local.sfx}"
   port                = 80
   tags                = var.tags
 }
@@ -43,9 +43,9 @@ module "vm" {
 
   resource_group_name = azurerm_resource_group.this.name
   location            = var.location
-  vm_name             = "vm-${var.app}-${var.loc_short}-${each.key}"
-  computer_name       = "vm${var.app}${each.key}"
-  nic_name            = "nic-vm-${var.app}-${var.loc_short}-${each.key}"
+  vm_name             = "vm-${var.app}-${var.env}-${var.loc_short}-${each.key}"
+  computer_name       = "vm${var.app}${var.env}${each.key}"
+  nic_name            = "nic-vm-${var.app}-${var.env}-${var.loc_short}-${each.key}"
   subnet_id           = module.network.subnet_id
   zone                = each.value
   size                = var.vm_size
