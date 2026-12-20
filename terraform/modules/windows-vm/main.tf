@@ -50,7 +50,11 @@ resource "azurerm_windows_virtual_machine" "this" {
   }
 }
 
-# IIS with a page that shows the hostname -> validates the balancing across zones
+# Per-VM bootstrap (CustomScriptExtension runs a PowerShell command on the VM after creation):
+#   1) IIS (Web-Server) + management tools (IIS Manager console)
+#   2) IIS URL Rewrite module (MSI downloaded from Microsoft; internet access comes from the LB outbound rule)
+#   3) a page that shows the hostname -> validates the balancing across zones
+# TODO: step 3 of the course (deploy the application) is still pending.
 resource "azurerm_virtual_machine_extension" "iis" {
   count                      = var.install_iis ? 1 : 0
   name                       = "iis"
@@ -61,6 +65,6 @@ resource "azurerm_virtual_machine_extension" "iis" {
   auto_upgrade_minor_version = true
 
   settings = jsonencode({
-    commandToExecute = "powershell -ExecutionPolicy Unrestricted -Command \"Install-WindowsFeature Web-Server; Set-Content C:\\inetpub\\wwwroot\\iisstart.htm ('<h1>' + $env:COMPUTERNAME + '</h1>')\""
+    commandToExecute = "powershell -ExecutionPolicy Unrestricted -Command \"$ErrorActionPreference='Stop'; Install-WindowsFeature -Name Web-Server -IncludeManagementTools; $m='C:\\Windows\\Temp\\rewrite.msi'; Invoke-WebRequest -UseBasicParsing -Uri 'https://download.microsoft.com/download/1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi' -OutFile $m; Start-Process msiexec.exe -ArgumentList '/i',$m,'/qn','/norestart' -Wait; Set-Content C:\\inetpub\\wwwroot\\iisstart.htm ('<h1>' + $env:COMPUTERNAME + '</h1>')\""
   })
 }
