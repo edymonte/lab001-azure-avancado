@@ -49,9 +49,9 @@ jobs:
           name: tfplan-${{ matrix.env }}
           path: terraform/tfplan
 
-  # 2) análise estática do Terraform no SonarQube Cloud; o quality gate bloqueia o apply
+  # 2) análise estática do Terraform no SonarQube (Container Apps); o quality gate bloqueia o apply
   sonar:
-    name: sonarqube-cloud
+    name: sonarqube
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -63,9 +63,9 @@ jobs:
       - uses: SonarSource/sonarqube-scan-action@v9
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
         with:
           args: >
-            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.qualitygate.wait=true
 
