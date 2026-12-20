@@ -24,7 +24,7 @@ resource "azurerm_network_interface_backend_address_pool_association" "this" {
 }
 
 # `zone` pins the VM to an availability zone (separate physical datacenter) -> high availability.
-# Premium_LRS disk (SSD). The "latest" Windows Server 2022 image is resolved at creation time.
+# Premium_LRS disk (SSD). The "latest" Windows Server 2025 image is resolved at creation time.
 resource "azurerm_windows_virtual_machine" "this" {
   name                  = var.vm_name
   computer_name         = var.computer_name
@@ -45,7 +45,7 @@ resource "azurerm_windows_virtual_machine" "this" {
   source_image_reference {
     publisher = "MicrosoftWindowsServer"
     offer     = "WindowsServer"
-    sku       = "2022-datacenter-azure-edition"
+    sku       = "2025-datacenter-azure-edition"
     version   = "latest"
   }
 }
