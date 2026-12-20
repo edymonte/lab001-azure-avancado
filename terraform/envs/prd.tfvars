@@ -14,7 +14,6 @@ admin_username = "azureadmin"
 # (e.g. lab = lab001) shows how much each lab/environment spent. Tags are NOT inherited from the
 # Resource Group automatically; that is why Terraform passes them explicitly to every resource.
 # Mandatory by the MFS policy: Owner, Environment, CostCenter. The others are ours.
-# `ambiente` and `disciplina` follow the course taxonomy (same names used in the Azure portal lab).
 # To add a new tag, just add a line here.
 tags = {
   Owner       = "edymonte"
@@ -22,6 +21,4 @@ tags = {
   CostCenter  = "lab"
   lab         = "lab001"
   managed     = "terraform"
-  ambiente    = "prd"
-  disciplina  = "azure-avancado"
 }
