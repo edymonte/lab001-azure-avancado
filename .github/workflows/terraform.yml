@@ -2,59 +2,95 @@ name: terraform-lab001
 
 on:
   pull_request:
-    paths: ["terraform/**", ".github/workflows/*.yml"]
+    paths: ["terraform/**", ".github/workflows/terraform.yml"]
   push:
     branches: [main]
-    paths: ["terraform/**", ".github/workflows/*.yml"]
-  workflow_dispatch:
-    inputs:
-      env:
-        description: "Ambiente"
-        type: choice
-        options: [hml, prd]
-        default: hml
-      destroy:
-        description: "Destruir o ambiente"
-        type: boolean
-        default: false
+    paths: ["terraform/**", ".github/workflows/terraform.yml"]
 
 permissions:
-  id-token: write
+  id-token: write # OIDC
   contents: read
 
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_IN_AUTOMATION: "true"
+
+defaults:
+  run:
+    working-directory: terraform
+
 jobs:
-  # PR: apenas plan nos dois ambientes
-  pr-hml:
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/tf-env.yml
-    with: { env: hml, apply: false }
-    secrets: inherit
-  pr-prd:
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/tf-env.yml
-    with: { env: prd, apply: false }
-    secrets: inherit
+  # 1) fmt + validate + plan dos dois ambientes (roda em PR e em push)
+  plan:
+    name: plan-${{ matrix.env }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [hml, prd]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Init
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}" \
+            -backend-config="storage_account_name=${{ vars.TFSTATE_SA }}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=lab001-${{ matrix.env }}.tfstate"
+      - run: terraform fmt -check -recursive
+      - run: terraform validate
+      - run: terraform plan -input=false -var-file=envs/${{ matrix.env }}.tfvars -out=tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ matrix.env }}
+          path: terraform/tfplan
 
-  # main: hml automático -> prd só após hml OK + aprovação do environment prd
-  deploy-hml:
+  # 2) apply em hml (automático após o plan; só em push na main)
+  hml:
+    name: apply-hml
+    needs: plan
     if: github.event_name == 'push'
-    uses: ./.github/workflows/tf-env.yml
-    with: { env: hml, apply: true }
-    secrets: inherit
+    runs-on: ubuntu-latest
+    environment: hml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-hml
+          path: terraform
+      - name: Init
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}" \
+            -backend-config="storage_account_name=${{ vars.TFSTATE_SA }}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=lab001-hml.tfstate"
+      - run: terraform apply -input=false tfplan
 
-  deploy-prd:
+  # 3) apply em prd: só depois de plan + hml OK, e com aprovação do environment prd
+  prd:
+    name: apply-prd
+    needs: [plan, hml]
     if: github.event_name == 'push'
-    needs: deploy-hml
-    uses: ./.github/workflows/tf-env.yml
-    with: { env: prd, apply: true }
-    secrets: inherit # environment prd exige aprovação do reviewer
-
-  # manual (inclui destroy de um ambiente)
-  manual:
-    if: github.event_name == 'workflow_dispatch'
-    uses: ./.github/workflows/tf-env.yml
-    with:
-      env: ${{ inputs.env }}
-      apply: true
-      destroy: ${{ inputs.destroy }}
-    secrets: inherit
+    runs-on: ubuntu-latest
+    environment: prd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-prd
+          path: terraform
+      - name: Init
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}" \
+            -backend-config="storage_account_name=${{ vars.TFSTATE_SA }}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=lab001-prd.tfstate"
+      - run: terraform apply -input=false tfplan

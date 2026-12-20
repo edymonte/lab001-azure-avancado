@@ -23,11 +23,15 @@ $clientId = az ad app create --display-name $AppName --query appId -o tsv
 az ad sp create --id $clientId -o none
 
 # Credenciais federadas: main (apply), pull_request (plan), environment prd (aprovação)
+# GitHub emite o subject OIDC com IDs imutáveis: repo:<owner>@<id>/<repo>@<id>
+$ids    = gh api "repos/$Repo" --jq '[.owner.login,.owner.id,.name,.id] | @tsv'
+$o,$oid,$n,$rid = $ids -split "`t"
+$Pfx    = "repo:$o@$oid/$n@$rid"
 $subjects = @{
-  "gh-main" = "repo:${Repo}:ref:refs/heads/main"
-  "gh-pr"   = "repo:${Repo}:pull_request"
-  "gh-env-hml" = "repo:${Repo}:environment:hml"
-  "gh-env-prd" = "repo:${Repo}:environment:prd"
+  "gh-main" = "${Pfx}:ref:refs/heads/main"
+  "gh-pr"   = "${Pfx}:pull_request"
+  "gh-env-hml" = "${Pfx}:environment:hml"
+  "gh-env-prd" = "${Pfx}:environment:prd"
 }
 foreach ($k in $subjects.Keys) {
   $body = @{ name=$k; issuer="https://token.actions.githubusercontent.com"
