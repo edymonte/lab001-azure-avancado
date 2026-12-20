@@ -1,0 +1,56 @@
+name: cost-guard
+
+# Verificacao diaria: falha (e o GitHub envia e-mail) se existir recurso
+# que gera custo na assinatura, fora dos grupos de recursos ignorados.
+on:
+  schedule:
+    - cron: "0 11 * * *" # 08:00 America/Bahia
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Listar recursos que geram custo
+        env:
+          # Grupos ignorados (separados por virgula, sem espacos). Ajuste na variavel
+          # COSTGUARD_IGNORE_RGS do repositorio, sem precisar editar este arquivo.
+          IGNORE_RGS: ${{ vars.COSTGUARD_IGNORE_RGS || 'rg-tfstate-001,networkwatcherrg' }}
+        run: |
+          set -euo pipefail
+          az resource list -o json > all.json
+          jq --arg ignore "$(echo "$IGNORE_RGS" | tr '[:upper:]' '[:lower:]')" '
+            ($ignore | split(",")) as $skip
+            | [ .[]
+                | select((.resourceGroup | ascii_downcase) as $rg | ($skip | index($rg)) | not)
+                | select(.type | ascii_downcase | test(
+                    "^microsoft\\.(compute/(virtualmachines|disks|virtualmachinescalesets|snapshots)|network/(publicipaddresses|loadbalancers|natgateways|applicationgateways|azurefirewalls|bastionhosts|virtualnetworkgateways)|containerservice/managedclusters|dbforpostgresql/.*|dbformysql/.*|sql/.*|app/(containerapps|managedenvironments)|containerregistry/registries|operationalinsights/workspaces|cognitiveservices/accounts|web/serverfarms|cache/.*|documentdb/.*)$"))
+                | {resourceGroup, type, name}
+              ]' all.json > billable.json
+          COUNT=$(jq length billable.json)
+          {
+            echo "## cost-guard"
+            echo "Recursos que geram custo: **$COUNT** (grupos ignorados: $IGNORE_RGS)"
+            if [ "$COUNT" -gt 0 ]; then
+              echo
+              echo '| Resource group | Tipo | Nome |'
+              echo '|---|---|---|'
+              jq -r '.[] | "| \(.resourceGroup) | \(.type) | \(.name) |"' billable.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$COUNT" -gt 0 ]; then
+            echo "::error::$COUNT recurso(s) gerando custo. Rode o destroy ou ajuste COSTGUARD_IGNORE_RGS."
+            jq -r '.[] | "\(.resourceGroup)  \(.type)  \(.name)"' billable.json
+            exit 1
+          fi
+          echo "Nenhum recurso com custo encontrado."
