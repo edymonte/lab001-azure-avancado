@@ -1,3 +1,5 @@
+# Variáveis do módulo network (a raiz passa todas no bloco `module "network"`).
+# `{ type = string }` em uma linha só é a forma compacta de declarar variável sem descrição.
 variable "resource_group_name" { type = string }
 variable "location" { type = string }
 variable "vnet_name" { type = string }

@@ -1,3 +1,5 @@
+# Variáveis do módulo windows-vm.
+# sensitive = true em admin_password evita exibir a senha no plan/apply.
 variable "resource_group_name" { type = string }
 variable "location" { type = string }
 variable "vm_name" { type = string }

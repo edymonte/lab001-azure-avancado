@@ -1,3 +1,7 @@
+# variables.tf - entradas do módulo raiz. Os valores vêm de envs/<env>.tfvars.
+# Variável sem `default` é OBRIGATÓRIA: se faltar no tfvars, o plan falha.
+# `validation` barra valor inválido ANTES de criar qualquer recurso.
+
 variable "location" {
   description = "Região (policy MFS permite apenas eastus2 e brazilsouth). O sufixo curto dos nomes (eus2/brs) é derivado em locals no main.tf."
   type        = string

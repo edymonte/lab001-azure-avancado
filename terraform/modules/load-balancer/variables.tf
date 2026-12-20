@@ -1,3 +1,4 @@
+# Variáveis do módulo load-balancer (`port` tem default, então é opcional na chamada).
 variable "resource_group_name" { type = string }
 variable "location" { type = string }
 variable "lb_name" { type = string }

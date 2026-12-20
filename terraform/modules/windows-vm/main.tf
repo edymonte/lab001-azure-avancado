@@ -1,3 +1,5 @@
+# Módulo windows-vm: uma VM Windows + NIC (+ IIS opcional). Chamado com for_each na raiz.
+# NIC = placa de rede virtual; é ela (não a VM) que entra no backend pool do LB.
 resource "azurerm_network_interface" "this" {
   name                = var.nic_name
   resource_group_name = var.resource_group_name
@@ -11,6 +13,9 @@ resource "azurerm_network_interface" "this" {
   }
 }
 
+# `count` como "if": 1 = cria, 0 = não cria. Aqui a associação com o LB só existe se attach_to_lb = true.
+# Usa uma variável bool (conhecida no plan) em vez de testar o ID do pool, que ainda é "unknown"
+# antes do apply - count não aceita valor desconhecido (foi o erro corrigido no commit 0809bfb).
 resource "azurerm_network_interface_backend_address_pool_association" "this" {
   count                   = var.attach_to_lb ? 1 : 0
   network_interface_id    = azurerm_network_interface.this.id
@@ -18,6 +23,8 @@ resource "azurerm_network_interface_backend_address_pool_association" "this" {
   backend_address_pool_id = var.lb_backend_pool_id
 }
 
+# `zone` fixa a VM numa zona de disponibilidade (datacenter físico separado) -> alta disponibilidade.
+# Disco Premium_LRS (SSD). A imagem "latest" do Windows Server 2022 é buscada na criação.
 resource "azurerm_windows_virtual_machine" "this" {
   name                  = var.vm_name
   computer_name         = var.computer_name
