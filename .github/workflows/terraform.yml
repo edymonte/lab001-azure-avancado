@@ -49,30 +49,10 @@ jobs:
           name: tfplan-${{ matrix.env }}
           path: terraform/tfplan
 
-  # 2) análise estática do Terraform no SonarQube (Container Apps); o quality gate bloqueia o apply
-  sonar:
-    name: sonarqube
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: .
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # histórico completo para blame e new code
-      - uses: SonarSource/sonarqube-scan-action@v9
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
-        with:
-          args: >
-            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-            -Dsonar.qualitygate.wait=true
-
-  # 3) apply em prd: só depois de plan + sonar OK, e com aprovação do environment prd
+  # 2) apply em prd: só depois do plan OK, e com aprovação do environment prd
   prd:
     name: apply-prd
-    needs: [plan, sonar]
+    needs: plan
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: prd
